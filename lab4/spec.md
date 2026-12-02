@@ -41,3 +41,91 @@ x надсилає запит/сигнал -> y отримує запит/сиг
 9. PaymentPage в циклі отримує фінальний статус та, у разі успішної оплати, квитанцію. Після зупиняє цикл і показує результат покупцю
 10. Join: обидві паралельні гілки завершені
 
+
+# Activity-діаграма
+```mermaid
+%%{init: {'theme': 'base', 'themeVariables': {
+  'lineColor': '#37a785',
+  'actorBkg': '#b37aaa',
+  'actorBorder': '#37a785',
+  'actorTextColor': '#6b367d',
+  'signalTextColor': '#37a785'
+}}}%%
+
+flowchart TD
+    classDef actor fill:#b37aaa,stroke:#37a785,stroke-width:2px,color:#6b367d;
+    classDef system fill:#d27ac3,stroke:#37a785,stroke-width:2px,color:#0b000f;
+    classDef db fill:#f9f,stroke:#333,stroke-width:2px,color:#0b000f;
+    classDef external fill:#e0e0e0,stroke:#333,stroke-width:2px,color:#0b000f;
+    classDef sync fill:#37a785,stroke:#0b000f,stroke-width:2px,color:#ffffff;
+
+    subgraph Customer [покупець]
+        Start((початок)):::actor
+        ClickPay[натискає 'Оплата']:::actor
+        SeeResult[бачить результат: Оплачено / Недостатність коштів / Шлюз не відповідає]:::actor
+        End((кінець)):::actor
+    end
+
+    subgraph UI [PaymentPage]
+        InitPayment[надіслати initiatePayment]:::system
+        ShowProcessing[показати статус 'У обробці']:::system
+        PollLoop[надіслати запит getStatus]:::system
+        IsFinal{статус фінальний?}:::system
+    end
+
+    subgraph OS [OrderService]
+        SendReq[надіслати paymentRequest]:::system
+        ForkNode[[Fork: паралельні гілки]]:::sync
+        WaitTimer[очікувати відповідь шлюзу до 30 с]:::system
+        CheckResult{результат транзакції?}:::system
+        SaveSuccess[зберегти PAYMENT: SUCCESS та оновити ORDER: PAID]:::system
+        SaveFail[зберегти PAYMENT: FAILED, залишити ORDER: WAITING]:::system
+        ReturnStatus[повернути поточний статус: PROCESSING / PAID / FAILED]:::system
+        JoinNode[[Join: завершення гілок]]:::sync
+    end
+
+    subgraph DB [OrderDB]
+        WritePaid[(PAYMENT: SUCCESS, ORDER: PAID)]:::db
+        WriteWaiting[(PAYMENT: FAILED, ORDER: WAITING)]:::db
+    end
+
+    subgraph Gateway [PaymentGateway]
+        ReceiveReq[отримати та обробити запит]:::external
+        SendCallback[надіслати callback: approved / declined]:::external
+    end
+
+    Start --> ClickPay
+    ClickPay -->|дія покупця| InitPayment
+    InitPayment -->|повідомлення: initiatePayment| SendReq
+    SendReq -->|повідомлення: paymentRequest| ReceiveReq
+
+    SendReq --> ShowProcessing
+    ShowProcessing --> ForkNode
+    ForkNode --> PollLoop
+    ForkNode --> WaitTimer
+
+    ReceiveReq --> SendCallback
+    SendCallback -->|повідомлення: callback| CheckResult
+    WaitTimer -->|немає відповіді 30 с: TIMEOUT| CheckResult
+
+    CheckResult -->|approved| SaveSuccess
+    CheckResult -->|declined / timeout| SaveFail
+
+    SaveSuccess --> WritePaid
+    SaveFail --> WriteWaiting
+
+    PollLoop -->|повідомлення: getStatus| ReturnStatus
+    ReturnStatus -->|поточний статус: PROCESSING / PAID / FAILED| IsFinal
+
+    IsFinal -->|Ні: PROCESSING| PollLoop
+    IsFinal -->|Так: PAID / FAILED| JoinNode
+
+    WritePaid --> JoinNode
+    WriteWaiting --> JoinNode
+
+    JoinNode --> SeeResult
+    SeeResult --> End
+
+    linkStyle default stroke:#37a785,stroke-width:2px;
+```
+
