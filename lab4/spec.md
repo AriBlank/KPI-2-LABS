@@ -23,16 +23,21 @@ x надсилає запит/сигнал -> y отримує запит/сиг
 - PaymentPage -> OrderService: запит на ініціацію оплати `initiatePayment`
 - OrderService -> PaymentGateway: запит на списання коштів `paymentRequest`
 - PaymentGateway -> OrderService: асинхронна відповідь `callback`
-    - approved якщо платіж успішний
-    - declined якщо платіж відхилений через недостатність коштів
--  **У випадку коли PaymentGateway не відповідає 30 секунд: OrderService нічого не отримує та переходить до виконання блоку TIMEOUT**
-
-- OrderService -> OrderDB: збереження результату платежу
-    - SUCCESS при успішному платежу
-    - FAILED при недостатності коштів чи таймауті
-
-- OrderService -> OrderDB: оновлення статусу замовлення
-    - PAID при успішній оплаті
-    - залишаєтсья WAITING при відхилені чи таймауті
 - PaymentPage -> OrderService: періодичний запит статусу `getStatus`
-- OrderService -> PaymentPage: повернення поточного статусу
+- OrderService -> PaymentPage: повернення поточного статусу (PROCESSING, PAID, FAILED)
+
+# кроки процесу
+
+1. покупець натискає "Оплата"
+2. PaymentPage надсилає запит OrderService
+3. OrderService надсилає запит PaymentGateway
+4. OrderService відразу повертає PaymentPage статус "У обробці"
+5. **Паралельне виконання (Fork):**
+   - гілка PaymentPage: PaymentPage починає цикл опитування статусу `getStatus`
+   - гілка OrderService: сервіс чекає на відповідь від шлюзу 30 секунд
+6. шлюз відповідає (callback: approved / declined) АБО не відповідає 30 секунд
+7. OrderService обробляє результат та зберігає його в OrderDB `savePayment`
+8. OrderService при успішній оплаті оновлює статус `updateOrderStatus` на PAID. При відмові чи таймауті статус залишається WAITING
+9. PaymentPage в циклі отримує фінальний статус та, у разі успішної оплати, квитанцію. Після зупиняє цикл і показує результат покупцю
+10. Join: обидві паралельні гілки завершені
+
