@@ -12,7 +12,7 @@
 # ролі
 1. Покупець: ініціює процес, отримує фінальний результат
 2. PaymentPage: відображає стан, робить запити статусу
-3. OrderService  керує логікою, чекає на колбек, передає дані до бази даних
+3. OrderService:  керує логікою, чекає на колбек, передає дані до бази даних
 4. OrderDB: зберігає записи про платежі та статуси замовлень
 5. PaymentGateway: обробляє транзакцію
 
@@ -23,6 +23,9 @@ x надсилає запит/сигнал -> y отримує запит/сиг
 - PaymentPage -> OrderService: запит на ініціацію оплати `initiatePayment`
 - OrderService -> PaymentGateway: запит на списання коштів `paymentRequest`
 - PaymentGateway -> OrderService: асинхронна відповідь `callback`
+    - approved якщо платіж успішний
+    - declined якщо платіж відхилений через недостатність коштів
+- у випадку коли **PaymentGateway не відповідає 30 секунд**: OrderService нічого не отримує та переходить до виконання гілки TIMEOUT - зберігає платіж зі статусом FAILED, замовлення залишається WAITING
 - PaymentPage -> OrderService: періодичний запит статусу `getStatus`
 - OrderService -> PaymentPage: повернення поточного статусу (PROCESSING, PAID, FAILED)
 
