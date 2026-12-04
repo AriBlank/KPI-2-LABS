@@ -65,3 +65,25 @@
 4. OrderService -> PaymentGateway
 5. OrderService -> DataAccess
 6. DataAccess -> OrderDB
+
+# component diagram
+```mermaid
+flowchart LR
+    subgraph SYS["межа системи: онлайн-магазин"]
+        UI["UI"]
+        API["API Gateway<br/> 5k користувачів"]
+        OS["OrderService"]
+        DAL["DataAccess шар<br/>(репозиторії)"]
+        DB[("OrderDB<br/>PostgreSQL<br/>6 таблиць")]
+    end
+    PG["PaymentGateway<br/>(зовнішній)"]
+    OAuth["OAuth<br/>(зовнішній)"]
+
+    UI  -->|IOAuthAPI|    OAuth
+    UI -->|"IOrderAPI · HTTPS"| API
+    API -->|IOrderService|   OS
+
+    OS -->|"IPaymentGateway (async)"| PG
+    OS  -->|IOrderRepository| DAL
+    DAL -->|IDBConnection|       DB
+```
