@@ -52,3 +52,16 @@
 5. OrderDB: IDBConnection; немає
 6. OAuth: IOAuthAPI; немає(зовнішній компонент)
 7. PaymentGateway: IPaymentGateway; немає(зовнішній компонент)
+
+# залежності
+
+схема:
+
+хто залежить -> від кого залежить
+
+1. UI -> API Gateway
+2. UI -> OAuth
+3. API Gateway -> OrderService
+4. OrderService -> PaymentGateway
+5. OrderService -> DataAccess
+6. DataAccess -> OrderDB
