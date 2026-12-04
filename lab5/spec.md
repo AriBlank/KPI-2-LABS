@@ -39,4 +39,16 @@
 6. PaymentGateway: карткові транзакції, callback
 7. OAuth: авторизація покупця
 
+# інтерфейси
 
+схема:
+
+компонент: provided; required
+
+1. UI: немає; IOrderAPI, IOAuthAPI
+2. API Gateway: IOrderAPI; IOrderService
+3. OrderService: IOrderService; IPaymentGateway, IOrderRepository
+4. DataAccess: IOrderRepository; IDBConnection
+5. OrderDB: IDBConnection; немає
+6. OAuth: IOAuthAPI; немає(зовнішній компонент)
+7. PaymentGateway: IPaymentGateway; немає(зовнішній компонент)
