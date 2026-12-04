@@ -4,8 +4,8 @@
 # критерії прийняття
 - кожен компонент має хоча б 1 provided і 1 required інтерфейс. окрім OrderDB він лише приймає запити, дані
 - кожен компонент та залежність узгоджені з ER, EARS,sequence, activity діаграмами
-- наявність модулів UI, API, сервіси, Data Access, БД та зовнішніх інтеграцій Payment, OAuth, Email/SMS
-- PaymentGateway, OAuth, Email/SMS поза межею системи
+- наявність модулів UI, API, сервіси, Data Access, БД та зовнішніх інтеграцій Payment, OAuth
+- PaymentGateway, OAuth поза межею системи
 - PAYMENT не містить поля reason
 - відповідь від сервера <= 3 секунд через полінг `getStatus` та запит `initiatePayment`
 - усі запити між UI та бекендом відбуваються через https. UI посилає запит до API Gateway, а він передає його бекенду (NFR 4)
@@ -19,12 +19,11 @@
 - UI
 - API Gateway
 - OrderDB
-- Data Access
+- DataAccess
 
 **зовнішні елементи:**
 - PaymentGateway 
 - OAuth
-- Email/SMS
 
 # компоненти
 
